@@ -32,6 +32,24 @@ const loginSchema = Joi.object({
 // TODO: implement login function
 export async function login(req, res, next) {
  
+  const { email, password} = req.body;
+
+  const user = await User.findOne({email});
+
+  if (!user) 
+    return res.status(409).json({ message: 'Email not found' });
+
+  const pass = user.passwordHash;
+  const hashedPassword = await bcrypt.hash(password, 10);
+
+  const isMatch = await bcrypt.compare(password, user.passwordHash);
+    if (!isMatch) {
+      return res.status(401).json({ message: "Invalid password" });
+    }
+
+
+  const token = signToken(user);
+  res.status(200).json({ token, user: publicUser(user) });
 }
 
 export async function me(req, res) {
